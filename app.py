@@ -55,7 +55,7 @@ if uploaded_file is not None:
                 data = {
                     "conf": str(conf),
                 }
-                resp = requests.post(API_URL, files=files, data=data, timeout=120)
+                resp = requests.post(API_URL, files=files, data=data, timeout=300)
 
                 if resp.status_code != 200:
                     st.error(f"Backend returned status code {resp.status_code}")
