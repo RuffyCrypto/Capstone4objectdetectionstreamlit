@@ -1,5 +1,6 @@
 import io
 import base64
+import re
 import requests
 from PIL import Image
 import streamlit as st
@@ -70,13 +71,40 @@ if uploaded_file is not None:
                     if result.get("ok"):
                         st.success("Detection succeeded ✅")
 
-                        # Show backend stdout (YOLO logs)
+                        # --- YOLO logs from backend ---
                         stdout = result.get("stdout", "")
+
+                        # === NEW: Calorie counter ===
+                        # Contoh baris:
+                        # 0: 640x640 1 Capcay -67 kal per 100gr-, 88098.4ms
+                        calories_per_100 = None
+                        food_label = None
+
+                        if stdout:
+                            # ambil nama class + kalori, kalau ada
+                            # cari pola " -67 kal per 100gr-"
+                            m = re.search(r'(.+?)-\s*(\d+)\s*kal per 100gr-', stdout)
+                            if m:
+                                # m.group(1) = nama makanan, m.group(2) = angka kalori
+                                food_label = m.group(1).split()[-1] if m.group(1) else None
+                                calories_per_100 = int(m.group(2))
+
+                        if calories_per_100 is not None:
+                            st.subheader("Calorie Counter")
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                st.metric("Kalori per 100gr", f"{calories_per_100} kcal")
+                            with col2:
+                                st.write("Perkiraan dari label model")
+                        else:
+                            st.info("Kalori tidak berhasil diparsing dari output model. Pastikan format label seperti '-67 kal per 100gr-'.")
+
+                        # Tampilkan stdout di expander
                         if stdout:
                             with st.expander("Backend stdout (YOLO logs)"):
                                 st.code(stdout)
 
-                        # ==== NEW: show annotated image from base64 ====
+                        # ==== Annotated image from base64 ====
                         b64_img = result.get("annotated_image_b64")
                         if b64_img:
                             try:
